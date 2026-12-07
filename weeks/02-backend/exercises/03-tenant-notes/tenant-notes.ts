@@ -31,24 +31,48 @@ export interface Note {
 }
 
 export class NotesStore {
+  private readonly notes = new Map<string, Note>();
   constructor(
     private readonly newId: () => string,
     private readonly now: () => Date,
   ) {}
 
-  create(_organizationId: string, _patientId: string, _text: string): Note {
-    throw new Error("Not implemented");
+  create(organizationId: string, patientId: string, text: string): Note {
+    const note: Note = {
+      id: this.newId(),
+      organizationId,
+      patientId,
+      text,
+      createdAt: new Date(this.now().getTime()),
+    };
+    this.notes.set(note.id, note);
+    return copy(note);
   }
 
-  get(_organizationId: string, _id: string): Note | undefined {
-    throw new Error("Not implemented");
+  get(organizationId: string, id: string): Note | undefined {
+    const note = this.findOwned(organizationId, id);
+    return note ? copy(note) : undefined;
   }
 
-  listForPatient(_organizationId: string, _patientId: string): Note[] {
-    throw new Error("Not implemented");
+  listForPatient(organizationId: string, patientId: string): Note[] {
+    return [...this.notes.values()]
+      .filter((n) => n.organizationId === organizationId && n.patientId === patientId)
+      .reverse()
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map(copy);
   }
 
-  delete(_organizationId: string, _id: string): boolean {
-    throw new Error("Not implemented");
+  delete(organizationId: string, id: string): boolean {
+    if (!this.findOwned(organizationId, id)) return false;
+    return this.notes.delete(id);
   }
+
+  private findOwned(organizationId: string, id: string): Note | undefined {
+    const note = this.notes.get(id);
+    return note && note.organizationId === organizationId ? note : undefined;
+  }
+}
+
+function copy(note: Note): Note {
+  return { ...note, createdAt: new Date(note.createdAt.getTime()) };
 }

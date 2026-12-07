@@ -42,5 +42,39 @@ export interface ClaimBalance {
 }
 
 export function claimBalance(_claim: Claim): ClaimBalance {
-  throw new Error("Not implemented");
+  // throw new Error("Not implemented");
+
+  const sum = (items: Money[]): number =>
+    items.reduce((total, { amountCents }) => {
+      if (!Number.isInteger(amountCents) || amountCents < 0) {
+        throw new RangeError(
+          `Amount must be a whole, non-negative number of cents, got ${amountCents}`,
+        );
+      }
+      return total + amountCents;
+    }, 0);
+
+  const chargedCents = sum(_claim.lines);
+  const paidCents = sum(_claim.payments);
+  const adjustedCents = sum(_claim.adjustments);
+  const balanceCents = chargedCents - paidCents - adjustedCents;
+
+  let status: ClaimStatus;
+  if (balanceCents < 0) {
+    status = "OVERPAID";
+  } else if (balanceCents === 0) {
+    status = "PAID";
+  } else if (paidCents === 0 && adjustedCents === 0) {
+    status = "UNPAID";
+  } else {
+    status = "PARTIALLY_PAID";
+  }
+
+  return {
+    chargedCents,
+    paidCents,
+    adjustedCents,
+    balanceCents,
+    status
+  };
 }

@@ -34,6 +34,29 @@ export class InvalidWebhookError extends Error {
   }
 }
 
+import { z } from "zod";
+
+const usE164 = z.string().regex(/^\+1\d{10}$/);
+
+const inboundSmsSchema = z.object({
+  messageId: z.string().min(1),
+  from: usE164,
+  to: usE164,
+  body: z.string().trim().max(1600),
+  receivedAt: z
+    .string()
+    .datetime()
+    .transform((value) => new Date(value)),
+});
+
 export function parseInboundSms(_input: unknown): InboundSms {
-  throw new Error("Not implemented");
+  // throw new Error("Not implemented");
+    const result = inboundSmsSchema.safeParse(_input);
+
+  if (!result.success) {
+    const field = result.error.issues[0]?.path[0];
+    throw new InvalidWebhookError(field === undefined ? "input" : String(field));
+  }
+
+  return result.data;
 }

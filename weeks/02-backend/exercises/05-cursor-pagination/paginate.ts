@@ -83,14 +83,22 @@ export function paginate<T extends Row>(_rows: T[], _args: { first: number; afte
     const bTime = b.createdAt.getTime();
 
     if (aTime !== bTime) {
-      return bTime > aTime ? 1 : -1;
+      if (aTime < bTime) {
+        return 1;
+      }
+
+      return -1;
     }
 
     if (a.id === b.id) {
       return 0;
     }
 
-    return a.id > b.id ? -1 : 1;
+    if (a.id > b.id) {
+      return -1;
+    }
+
+    return 1;
   });
 
   const nodes = remaining.slice(0, first);

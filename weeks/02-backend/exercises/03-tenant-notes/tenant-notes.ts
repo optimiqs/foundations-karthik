@@ -52,14 +52,43 @@ export class NotesStore {
   get(organizationId: string, id: string): Note | undefined {
     const note = this.findOwned(organizationId, id);
     return note ? copy(note) : undefined;
+
   }
 
   listForPatient(organizationId: string, patientId: string): Note[] {
-    return [...this.notes.values()]
-      .filter((n) => n.organizationId === organizationId && n.patientId === patientId)
-      .reverse()
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .map(copy);
+    // return [...this.notes.values()]
+    //   .filter((n) => n.organizationId === organizationId && n.patientId === patientId)
+    //   .reverse()
+    //   .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    //   .map(copy);
+
+    const result: Note[] = [];
+
+    for (const note of this.notes.values()) {
+      if (
+        note.organizationId === organizationId &&
+        note.patientId === patientId
+      ) {
+        let inserted = false;
+
+        for (let i = 0; i < result.length; i++) {
+          const existingNote = result[i];
+          if (
+    existingNote !== undefined &&
+    note.createdAt.getTime() >= existingNote.createdAt.getTime()) {
+            result.splice(i, 0, copy(note));
+            inserted = true;
+            break;
+          }
+        }
+
+        if (!inserted) {
+          result.push(copy(note));
+        }
+      }
+    }
+
+  return result;
   }
 
   delete(organizationId: string, id: string): boolean {
@@ -69,7 +98,13 @@ export class NotesStore {
 
   private findOwned(organizationId: string, id: string): Note | undefined {
     const note = this.notes.get(id);
-    return note && note.organizationId === organizationId ? note : undefined;
+    // return note && note.organizationId === organizationId ? note : undefined;
+
+    if (!note || note.organizationId !== organizationId) {
+      return undefined;
+    }
+
+    return note;
   }
 }
 

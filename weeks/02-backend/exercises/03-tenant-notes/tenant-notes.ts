@@ -72,7 +72,10 @@ export class NotesStore {
         let inserted = false;
 
         for (let i = 0; i < result.length; i++) {
-          if (note.createdAt.getTime() >= result[i].createdAt.getTime()) {
+          const existingNote = result[i];
+          if (
+    existingNote !== undefined &&
+    note.createdAt.getTime() >= existingNote.createdAt.getTime()) {
             result.splice(i, 0, copy(note));
             inserted = true;
             break;
